@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MDC keys repo / prId / commit are set by ReviewOrchestrator for the duration of a review, so every
+  line emitted during a review is attributable to a specific pull request and commit.
+-->
+<Configuration status="WARN">
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout
+                pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] %logger{36} [repo=%X{repo} pr=%X{prId} commit=%X{commit}] - %msg%n"/>
+        </Console>
+    </Appenders>
+    <Loggers>
+        <Logger name="app.krista.extensions.dev_sec_ops.code_review.bitbucket_reviewer" level="INFO"/>
+        <Root level="WARN">
+            <AppenderRef ref="Console"/>
+        </Root>
+    </Loggers>
+</Configuration>

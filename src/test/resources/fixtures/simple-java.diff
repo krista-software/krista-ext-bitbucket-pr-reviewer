@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/example/OrderService.java b/src/main/java/com/example/OrderService.java
+index 1111111..2222222 100644
+--- a/src/main/java/com/example/OrderService.java
++++ b/src/main/java/com/example/OrderService.java
+@@ -18,6 +18,11 @@ public class OrderService {
+         return repository.findById(id);
+     }
+
++    public BigDecimal totalFor(String customerId) {
++        List<Order> orders = repository.findByCustomer(customerId);
++        return orders.stream().map(Order::amount).reduce(BigDecimal::add).get();
++    }
++
+     public void cancel(String id) {
+         repository.delete(id);
+     }

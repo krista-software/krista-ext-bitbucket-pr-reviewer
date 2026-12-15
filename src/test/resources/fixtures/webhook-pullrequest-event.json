@@ -1,0 +1,41 @@
+{
+  "actor": {
+    "type": "user",
+    "display_name": "Alice Doe",
+    "uuid": "{11111111-2222-3333-4444-555555555555}",
+    "account_id": "author:123",
+    "nickname": "alice"
+  },
+  "repository": {
+    "type": "repository",
+    "name": "{{REPO_SLUG}}",
+    "full_name": "{{REPO_FULL_NAME}}",
+    "uuid": "{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}",
+    "is_private": true,
+    "mainbranch": { "name": "main" }
+  },
+  "pullrequest": {
+    "type": "pullrequest",
+    "id": {{PR_ID}},
+    "title": "Add retry handling",
+    "description": "Please review.",
+    "state": "OPEN",
+    "draft": false,
+    "author": {
+      "type": "user",
+      "account_id": "author:123",
+      "nickname": "alice"
+    },
+    "source": {
+      "branch": { "name": "feature/retry" },
+      "commit": { "type": "commit", "hash": "{{COMMIT_HASH}}" }
+    },
+    "destination": {
+      "branch": { "name": "main" },
+      "commit": { "type": "commit", "hash": "99887766554433" }
+    },
+    "links": {
+      "html": { "href": "https://bitbucket.org/{{REPO_FULL_NAME}}/pull-requests/{{PR_ID}}" }
+    }
+  }
+}
