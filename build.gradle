@@ -1,0 +1,240 @@
+// =====================================================================================================
+// build.gradle — Bitbucket AI PR Reviewer Krista extension.
+// Derived from krista-extension-scaffolding/templates/build.gradle.template (CORE sections kept,
+// Sonar/React/publish-pipeline optional blocks dropped as not applicable to this build).
+// =====================================================================================================
+
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'jacoco'
+}
+
+group 'app.krista.extensions.AI.AgenticAI'
+
+ext {
+    // krista-apis and extension-impl-anno-processors MUST stay on the same version.
+    kristaApisVersion = '1.0.126'
+    atlassianSdkVersion = '1.0.5'
+}
+
+def computedBaseName = "bitbucket-pr-reviewer-extension"
+def computedVersion = "local"
+
+tasks.register("setReleaseProperties") {
+    dependsOn("generateReleaseProperties")
+    doFirst {
+        def releasePropsFile = file("release.properties")
+        if (releasePropsFile.exists()) {
+            def props = new Properties()
+            releasePropsFile.withInputStream { stream -> props.load(stream) }
+            computedBaseName = (props['extension.name'] ?: computedBaseName).replaceAll(/\s+/, "")
+            computedVersion = props['extension.version'] ?: computedVersion
+            project.ext.set("finalBaseName", computedBaseName)
+            project.version = computedVersion
+            println "Loaded extension name = ${computedBaseName}, version = ${computedVersion}"
+        } else {
+            logger.warn("release.properties not found; using default values.")
+            project.ext.set("finalBaseName", computedBaseName)
+            project.version = computedVersion
+        }
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenLocal()
+    maven { url "https://packages.cicd.in.antbrains.com/artifactory/libs-release" }
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:all,-serial,-processing,-this-escape'
+}
+
+configurations {
+    implementation {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    // UI-bearing SDK: krista-atlassian-sdk ships the Authentication + Audit tab HTML inside its jar.
+    sdkUi {
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+dependencies {
+    // --- CORE (always) ---
+    annotationProcessor "app.krista:extension-impl-anno-processors:${kristaApisVersion}"
+    implementation "app.krista:krista-apis:${kristaApisVersion}"
+    implementation 'org.glassfish.hk2:hk2-api:3.0.3'
+
+    // --- Atlassian auth SDK (Pattern E): Authentication + Audit tabs, credential model, token store ---
+    implementation "app.krista.sdk:krista-atlassian-sdk:${atlassianSdkVersion}"
+    implementation 'com.github.scribejava:scribejava-apis:8.3.3'
+    sdkUi "app.krista.sdk:krista-atlassian-sdk:${atlassianSdkVersion}"
+
+    // --- Integration: JSON only. HTTP is the JDK 21 java.net.http.HttpClient, no extra dependency. ---
+    implementation 'com.google.code.gson:gson:2.11.0'
+
+    // --- Testing: real HTTP against the JDK's own com.sun.net.httpserver. No Mockito. ---
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            afterEvaluate {
+                artifactId = jar.archiveBaseName.get()
+                groupId = rootProject.group
+            }
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}
+
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+// =====================================================================================================
+// CORE — generate release.properties from the @Extension and @Domain annotations.
+// =====================================================================================================
+import java.util.regex.Pattern
+
+tasks.register('generateReleaseProperties') {
+    group = 'build'
+    description = 'Generates release.properties from @Extension and @Domain annotations'
+    doLast {
+        def pkgPath = 'app/krista/extensions/dev_sec_ops/code_review/bitbucket_reviewer'
+        def extensionFilePath = "src/main/java/${pkgPath}/BitbucketPrReviewerExtension.java"
+        def areaFilePath = "src/main/java/${pkgPath}/catalog/CodeReviewArea.java"
+        def extensionFile = project.file(extensionFilePath)
+        def areaFile = project.file(areaFilePath)
+        if (!extensionFile.exists()) { throw new GradleException("Extension file not found: ${extensionFilePath}") }
+        if (!areaFile.exists()) { throw new GradleException("Area file not found: ${areaFilePath}") }
+
+        def properties = new Properties()
+        def keyValuePattern = Pattern.compile(/(\w+)\s*=\s*"([^"]+)"/)
+
+        extractAnnotationInfo(extensionFile, "@Extension", keyValuePattern) { key, value ->
+            if (key == "version") { properties.setProperty("extension.version", value) }
+            else if (key == "name") { properties.setProperty("extension.name", value) }
+        }
+        extractAnnotationInfo(areaFile, "@Domain", keyValuePattern) { key, value ->
+            if (key == "name") { properties.setProperty("domain.name", value) }
+            else if (key == "ecosystemName") { properties.setProperty("ecosystem.name", value) }
+        }
+
+        if (!properties.getProperty('extension.name')) { properties.setProperty("extension.name", "BitbucketAIPRReviewer") }
+        if (!properties.getProperty('extension.version')) { throw new GradleException("Could not find extension version in ${extensionFilePath}") }
+        if (!properties.getProperty('domain.name')) { properties.setProperty("domain.name", "Agentic AI") }
+        if (!properties.getProperty('ecosystem.name')) { properties.setProperty("ecosystem.name", "AI") }
+
+        def releasePropertiesFile = project.file('release.properties')
+        def content = properties.collect { key, value -> "${key}=${value}" }.join('\n')
+        releasePropertiesFile.text = content + '\n'
+        logger.lifecycle("Generated release.properties:\n${content}")
+    }
+}
+
+def extractAnnotationInfo(File file, String annotationName, Pattern keyValuePattern, Closure processProperty) {
+    StringBuilder annotationText = new StringBuilder()
+    boolean inAnnotation = false
+    file.eachLine { line ->
+        line = line.trim()
+        if (line.startsWith(annotationName)) { inAnnotation = true; annotationText.setLength(0); annotationText.append(line) }
+        else if (inAnnotation) { annotationText.append(line) }
+        if (inAnnotation && line.contains(")")) {
+            inAnnotation = false
+            def matcher = keyValuePattern.matcher(annotationText.toString())
+            while (matcher.find()) { processProperty.call(matcher.group(1), matcher.group(2)) }
+        }
+    }
+}
+
+// =====================================================================================================
+// CORE — bundle sources into the jar under META-INF/project (platform convention).
+//
+// Staged into its own directory and added to the jar from there, NOT written into
+// build/classes/java/main. Writing into compileJava's own output directory makes compileTestJava
+// consume the output of another task without declaring a dependency on it, which Gradle 8 rejects.
+// =====================================================================================================
+def projectSourceStaging = layout.buildDirectory.dir('project-sources')
+
+tasks.register('stageProjectSources', Copy) {
+    from("$projectDir/build.gradle")
+    from("$projectDir/src") {
+        into 'src'
+    }
+    into projectSourceStaging
+}
+
+// =====================================================================================================
+// Pattern E — extract the pre-built Authentication / Audit tab HTML from the SDK jar, or both tabs
+// render a blank body with no build error (adding-krista-atlassian-tabs, Trap 10).
+// =====================================================================================================
+tasks.register('extractSDKResources', Copy) {
+    mustRunAfter tasks.named('processResources')
+    from(zipTree(configurations.sdkUi.singleFile)) {
+        include 'auth/index.html'
+        include 'audit/index.html'
+    }
+    into("${project.buildDir}/resources/main")
+    includeEmptyDirs = false
+}
+
+tasks.named('classes') { dependsOn 'extractSDKResources' }
+
+// =====================================================================================================
+// CORE — the fat jar.
+// =====================================================================================================
+tasks.named("jar") {
+    dependsOn tasks.named("generateReleaseProperties")
+}
+
+jar {
+    dependsOn tasks.named("setReleaseProperties")
+    dependsOn tasks.named("stageProjectSources")
+    archiveBaseName = project.ext.has("finalBaseName") ? project.ext.finalBaseName : "bitbucket-pr-reviewer-extension"
+    manifest {}
+    from(projectSourceStaging) {
+        into 'META-INF/project'
+    }
+    from { configurations.implementation.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude 'META-INF/*.RSA', 'META-INF/*.SF', 'META-INF/*.DSA'
+    duplicatesStrategy = "exclude"
+}
+
+test {
+    useJUnitPlatform {
+        // The live test hits a real Bitbucket sandbox PR; opt in with -PwithLive and the env vars.
+        if (!project.hasProperty('withLive')) {
+            excludeTags 'live'
+        }
+    }
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+    finalizedBy jacocoTestReport
+}

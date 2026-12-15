@@ -1,0 +1,45 @@
+{
+  "type": "pullrequest",
+  "id": {{ID}},
+  "title": "{{TITLE}}",
+  "description": "{{DESCRIPTION}}",
+  "state": "{{STATE}}",
+  "draft": {{DRAFT}},
+  "created_on": "2026-11-02T09:14:33.517000+00:00",
+  "updated_on": "2026-11-02T11:48:02.113000+00:00",
+  "comment_count": 0,
+  "task_count": 0,
+  "close_source_branch": true,
+  "author": {
+    "type": "user",
+    "display_name": "{{AUTHOR_NICKNAME}}",
+    "uuid": "{11111111-2222-3333-4444-555555555555}",
+    "account_id": "{{AUTHOR_ACCOUNT_ID}}",
+    "nickname": "{{AUTHOR_NICKNAME}}"
+  },
+  "source": {
+    "branch": { "name": "{{SOURCE_BRANCH}}" },
+    "commit": { "type": "commit", "hash": "{{COMMIT_HASH}}" },
+    "repository": {
+      "type": "repository",
+      "name": "global-services",
+      "full_name": "syncappinc/global-services",
+      "uuid": "{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}"
+    }
+  },
+  "destination": {
+    "branch": { "name": "{{DESTINATION_BRANCH}}" },
+    "commit": { "type": "commit", "hash": "99887766554433" },
+    "repository": {
+      "type": "repository",
+      "name": "global-services",
+      "full_name": "syncappinc/global-services",
+      "uuid": "{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}"
+    }
+  },
+  "links": {
+    "self": { "href": "https://api.bitbucket.org/2.0/repositories/syncappinc/global-services/pullrequests/{{ID}}" },
+    "html": { "href": "https://bitbucket.org/syncappinc/global-services/pull-requests/{{ID}}" },
+    "diff": { "href": "https://api.bitbucket.org/2.0/repositories/syncappinc/global-services/pullrequests/{{ID}}/diff" }
+  }
+}

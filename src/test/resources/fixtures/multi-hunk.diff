@@ -1,0 +1,65 @@
+diff --git a/src/main/java/com/example/RetryPolicy.java b/src/main/java/com/example/RetryPolicy.java
+index 1a2b3c4..5d6e7f8 100644
+--- a/src/main/java/com/example/RetryPolicy.java
++++ b/src/main/java/com/example/RetryPolicy.java
+@@ -10,7 +10,9 @@ public final class RetryPolicy {
+
+     private final int maxAttempts;
+
+-    public RetryPolicy(int maxAttempts) {
++    private final long baseDelayMillis;
++
++    public RetryPolicy(int maxAttempts, long baseDelayMillis) {
+         this.maxAttempts = maxAttempts;
+     }
+
+@@ -40,6 +42,11 @@ public final class RetryPolicy {
+         return maxAttempts;
+     }
+
++    public long delayFor(int attempt) {
++        return baseDelayMillis * attempt;
++    }
++
++
+     @Override
+     public String toString() {
+         return "RetryPolicy{" + maxAttempts + "}";
+diff --git a/docs/notes.md b/docs/notes.md
+index aaaaaaa..bbbbbbb 100644
+--- a/docs/notes.md
++++ b/docs/notes.md
+@@ -1,2 +1,3 @@
+ # Notes
+
++Retry policy now supports a base delay.
+\ No newline at end of file
+diff --git a/src/main/resources/logo.png b/src/main/resources/logo.png
+index 0000000..1111111 100644
+Binary files a/src/main/resources/logo.png and b/src/main/resources/logo.png differ
+diff --git a/src/main/java/com/example/OldName.java b/src/main/java/com/example/NewName.java
+similarity index 96%
+rename from src/main/java/com/example/OldName.java
+rename to src/main/java/com/example/NewName.java
+index 2222222..3333333 100644
+--- a/src/main/java/com/example/OldName.java
++++ b/src/main/java/com/example/NewName.java
+@@ -1,5 +1,5 @@
+ package com.example;
+
+-public class OldName {
++public class NewName {
+ }
+
+diff --git a/scripts/deploy.sh b/scripts/deploy.sh
+old mode 100644
+new mode 100755
+diff --git a/src/main/java/com/example/Removed.java b/src/main/java/com/example/Removed.java
+deleted file mode 100644
+index 4444444..0000000
+--- a/src/main/java/com/example/Removed.java
++++ /dev/null
+@@ -1,3 +0,0 @@
+-package com.example;
+-
+-public class Removed { }
